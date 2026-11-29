@@ -1388,8 +1388,14 @@ body {
     display: flex;
     gap: 28px;
     overflow-x: auto;
+    overflow-y: hidden;
     padding: 0 20px;
     border-bottom: 1px solid var(--dc-border);
+    scrollbar-width: none;
+}
+
+.dc-detail-tabs::-webkit-scrollbar {
+    display: none;
 }
 
 .dc-detail-tabs button {
