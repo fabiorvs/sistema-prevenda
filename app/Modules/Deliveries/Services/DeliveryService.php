@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Deliveries\Services;
 
+use App\Modules\Deliveries\DTOs\DeliveryReceiptData;
 use App\Modules\Deliveries\Repositories\DeliveryRepository;
 use CodeIgniter\Database\BaseConnection;
 
@@ -66,8 +67,7 @@ final class DeliveryService
 
         $this->db->transStart();
         $now = gmdate('Y-m-d H:i:s');
-        $trackingCode = trim((string) ($data['tracking_code'] ?? '')) ?: null;
-        $expectedDate = $data['expected_delivery_date'] ?: null;
+        $receiptData = DeliveryReceiptData::fromInput($data, date('Y-m-d'));
 
         foreach ($receiptPlan as $receipt) {
             $item = $receipt['item'];
@@ -83,19 +83,19 @@ final class DeliveryService
                     'updated_at' => $now,
             ]);
 
-            $this->recordEvent($tenantId, $preorderId, (int) $item['id'], (string) $item['status'], $itemStatus, $quantity, $trackingCode, $expectedDate, $data['actual_delivery_date'] ?: date('Y-m-d'), $data['notes'] ?? null, $actorUserId, $now);
+            $this->recordEvent($tenantId, $preorderId, (int) $item['id'], (string) $item['status'], $itemStatus, $quantity, $receiptData->trackingCode, $receiptData->expectedDeliveryDate, $receiptData->actualDeliveryDate, $receiptData->notes, $actorUserId, $now);
         }
 
         $items = $this->deliveries->quantitiesForOrder($tenantId, $preorderId);
         $newStatus = DeliveryStatus::fromItems($items);
         $actualDate = $newStatus === DeliveryStatus::RECEIVED
-            ? ($data['actual_delivery_date'] ?: date('Y-m-d'))
+            ? $receiptData->actualDeliveryDate
             : null;
 
         $this->deliveries->updateOrder($tenantId, $preorderId, [
                 'status' => $newStatus,
-                'tracking_code' => $trackingCode,
-                'expected_delivery_date' => $expectedDate,
+                'tracking_code' => $receiptData->trackingCode,
+                'expected_delivery_date' => $receiptData->expectedDeliveryDate,
                 'actual_delivery_date' => $actualDate,
                 'updated_at' => $now,
         ]);
