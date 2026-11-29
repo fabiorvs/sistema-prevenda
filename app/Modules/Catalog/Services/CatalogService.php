@@ -149,8 +149,14 @@ final class CatalogService
 
     public function storeImage(int $tenantId, int $productId, UploadedFile $file, bool $primary = true): int
     {
-        if (! $file->isValid() || $file->hasMoved()) {
-            throw new \InvalidArgumentException('Não foi possível receber a imagem selecionada. Envie o arquivo novamente.');
+        if (! $file->isValid()) {
+            $this->logUploadFailure($file);
+
+            throw new \InvalidArgumentException($this->uploadErrorMessage($file->getError()));
+        }
+
+        if ($file->hasMoved()) {
+            throw new \InvalidArgumentException('A imagem selecionada já foi processada. Escolha-a novamente antes de salvar.');
         }
 
         $directory = WRITEPATH . 'uploads/products/' . $tenantId;
@@ -165,10 +171,16 @@ final class CatalogService
         try {
             $file->move($directory, $filename);
             [$mimeType, $sizeBytes] = $this->storedImageMetadata($storedPath);
-        } catch (\Throwable) {
+        } catch (\Throwable $exception) {
             if (is_file($storedPath)) {
                 unlink($storedPath);
             }
+
+            log_message('error', 'Falha ao processar imagem de produto. excecao={exception}; mensagem={message}; tamanho_recebido={sizeBytes}', [
+                'exception' => $exception::class,
+                'message' => $exception->getMessage(),
+                'sizeBytes' => $file->getSize(),
+            ]);
 
             throw new \InvalidArgumentException('Não foi possível processar a imagem selecionada. Envie o arquivo novamente.');
         }
@@ -199,6 +211,28 @@ final class CatalogService
         }
 
         return (int) $imageId;
+    }
+
+    private function uploadErrorMessage(int $error): string
+    {
+        return match ($error) {
+            UPLOAD_ERR_INI_SIZE, UPLOAD_ERR_FORM_SIZE => 'A foto excede o tamanho permitido. Escolha uma imagem de até 5 MB.',
+            UPLOAD_ERR_PARTIAL => 'A foto foi enviada parcialmente. Verifique a conexão e tente novamente.',
+            UPLOAD_ERR_NO_TMP_DIR, UPLOAD_ERR_CANT_WRITE, UPLOAD_ERR_EXTENSION => 'Não foi possível armazenar a foto no servidor. Tente novamente.',
+            default => 'Não foi possível receber a imagem selecionada. Envie o arquivo novamente.',
+        };
+    }
+
+    private function logUploadFailure(UploadedFile $file): void
+    {
+        log_message('error', 'Upload de imagem de produto recusado. php_error={phpError}; descricao={description}; tamanho_recebido={sizeBytes}; upload_max_filesize={uploadMaxFilesize}; post_max_size={postMaxSize}; sapi={sapi}', [
+            'phpError' => $file->getError(),
+            'description' => $file->getErrorString(),
+            'sizeBytes' => $file->getSize(),
+            'uploadMaxFilesize' => ini_get('upload_max_filesize'),
+            'postMaxSize' => ini_get('post_max_size'),
+            'sapi' => PHP_SAPI,
+        ]);
     }
 
     /** @return array{string, int} */

@@ -7,6 +7,7 @@ namespace App\Modules\Purchases\Controllers;
 use App\Controllers\BaseController;
 use App\Modules\Purchases\Services\PurchaseService;
 use CodeIgniter\Exceptions\PageNotFoundException;
+use CodeIgniter\HTTP\Files\UploadedFile;
 
 final class PurchasesController extends BaseController
 {
@@ -29,12 +30,15 @@ final class PurchasesController extends BaseController
 
     public function store()
     {
+        $image = $this->imageFile();
+        $this->logInvalidUpload($image, 'image');
+
         if (! $this->validate($this->rules())) {
             return redirect()->back()->withInput()->with('errors', $this->validator->getErrors());
         }
 
         try {
-            $this->service()->register($this->tenant(), $this->request->getPost(), $this->request->getFile('image'));
+            $this->service()->register($this->tenant(), $this->request->getPost(), $image);
         } catch (\InvalidArgumentException $exception) {
             return redirect()->back()->withInput()->with('errors', ['purchase' => $exception->getMessage()]);
         }
@@ -44,12 +48,15 @@ final class PurchasesController extends BaseController
 
     public function update(int $id)
     {
+        $image = $this->imageFile();
+        $this->logInvalidUpload($image, 'image');
+
         if (! $this->validate($this->rules())) {
             return redirect()->back()->withInput()->with('errors', $this->validator->getErrors());
         }
 
         try {
-            $this->service()->update($this->tenant(), $id, $this->request->getPost(), $this->request->getFile('image'));
+            $this->service()->update($this->tenant(), $id, $this->request->getPost(), $image);
         } catch (\InvalidArgumentException $exception) {
             return redirect()->back()->withInput()->with('errors', ['purchase' => $exception->getMessage()]);
         }
@@ -80,7 +87,20 @@ final class PurchasesController extends BaseController
             'purchased_at' => 'required|valid_date[Y-m-d]',
             'quantity' => 'required|is_natural_no_zero',
             'unit_price' => 'required|decimal|greater_than[0]',
-            'image' => 'if_exist|max_size[image,5120]|is_image[image]',
+            'image_camera' => 'if_exist|max_size[image_camera,5120]|is_image[image_camera]',
+            'image_gallery' => 'if_exist|max_size[image_gallery,5120]|is_image[image_gallery]',
         ];
+    }
+
+    private function imageFile(): ?UploadedFile
+    {
+        foreach (['image_camera', 'image_gallery', 'image'] as $field) {
+            $file = $this->request->getFile($field);
+            if ($file !== null && $file->getError() !== UPLOAD_ERR_NO_FILE) {
+                return $file;
+            }
+        }
+
+        return null;
     }
 }

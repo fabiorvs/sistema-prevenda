@@ -88,12 +88,18 @@
                             value="<?= esc(old('new_product_scale')) ?>">
                     </div>
                     <div class="col-md-3">
-                        <label class="form-label" for="image">Foto</label>
-                        <input class="form-control"
-                            id="image"
-                            type="file"
-                            name="image"
-                            accept="image/jpeg,image/png,image/webp">
+                        <span class="form-label d-block">Foto</span>
+                        <div class="d-flex flex-wrap gap-2">
+                            <label class="btn btn-outline-primary btn-sm" for="image_camera">
+                                <i class="bi bi-camera"></i> Tirar foto
+                            </label>
+                            <input class="visually-hidden" id="image_camera" type="file" name="image_camera" accept="image/*" capture="environment">
+                            <label class="btn btn-outline-secondary btn-sm" for="image_gallery">
+                                <i class="bi bi-images"></i> Escolher da galeria
+                            </label>
+                            <input class="visually-hidden" id="image_gallery" type="file" name="image_gallery" accept="image/*">
+                        </div>
+                        <p class="form-text mb-0" id="image-selection">JPEG, PNG ou WebP, até 5 MB.</p>
                     </div>
                 </div>
             </section>
@@ -181,6 +187,8 @@ document.addEventListener('DOMContentLoaded', () => {
     const initialPayment = document.getElementById('initial_payment');
     const paymentMethodField = document.getElementById('garage-payment-method-field');
     const paymentMethod = document.getElementById('payment_method');
+    const imageInputs = document.querySelectorAll('#image_camera, #image_gallery');
+    const imageSelection = document.getElementById('image-selection');
 
     const updateNewProductFields = () => {
         newProductFields.hidden = productSelect.value !== '';
@@ -200,6 +208,13 @@ document.addEventListener('DOMContentLoaded', () => {
     productSelect.addEventListener('change', updateNewProductFields);
     brandSelect.addEventListener('change', updateBrandField);
     initialPayment.addEventListener('input', updatePaymentMethod);
+    imageInputs.forEach((input) => {
+        input.addEventListener('change', () => {
+            if (input.files.length > 0) {
+                imageSelection.textContent = `Foto selecionada: ${input.files[0].name}`;
+            }
+        });
+    });
     updateNewProductFields();
     updateBrandField();
     updatePaymentMethod();

@@ -5,13 +5,14 @@ declare(strict_types=1);
 namespace App\Modules\Garage\Controllers;
 
 use App\Controllers\BaseController;
-use App\Modules\Catalog\Models\ProductImageModel;
+use App\Modules\Catalog\Services\CatalogService;
 use App\Modules\Garage\Models\GarageItemModel;
 use App\Modules\Garage\Models\GaragePaymentModel;
 use App\Modules\Garage\Services\GarageItemService;
 use App\Modules\Garage\Services\GarageStatus;
 use App\Modules\Tenancy\Services\ActiveTenantResolver;
 use CodeIgniter\Exceptions\PageNotFoundException;
+use CodeIgniter\HTTP\Files\UploadedFile;
 
 final class GarageController extends BaseController
 {
@@ -74,6 +75,9 @@ final class GarageController extends BaseController
 
     public function store()
     {
+        $image = $this->imageFile();
+        $this->logInvalidUpload($image, 'image');
+
         $rules = [
             'seller_id' => 'required|is_natural_no_zero',
             'quantity' => 'required|is_natural_no_zero',
@@ -82,7 +86,8 @@ final class GarageController extends BaseController
             'next_payment_date' => 'permit_empty|valid_date[Y-m-d]',
             'initial_payment' => 'permit_empty|decimal|greater_than_equal_to[0]',
             'payment_method' => 'permit_empty|in_list[pix,transferencia,cartao,dinheiro,outro]',
-            'image' => 'if_exist|max_size[image,5120]|is_image[image]',
+            'image_camera' => 'if_exist|max_size[image_camera,5120]|is_image[image_camera]',
+            'image_gallery' => 'if_exist|max_size[image_gallery,5120]|is_image[image_gallery]',
         ];
         if (! $this->validate($rules)) {
             return redirect()->back()->withInput()->with('errors', $this->validator->getErrors());
@@ -134,7 +139,14 @@ final class GarageController extends BaseController
                 'updated_at' => $now,
             ]);
             $productId = (int) $db->insertID();
-            $this->saveProductImage($tenantId, $productId);
+        }
+
+        try {
+            $this->saveProductImage($tenantId, $productId, $image);
+        } catch (\InvalidArgumentException $exception) {
+            $db->transRollback();
+
+            return redirect()->back()->withInput()->with('errors', ['image' => $exception->getMessage()]);
         }
 
         $model = new GarageItemModel();
@@ -204,12 +216,16 @@ final class GarageController extends BaseController
 
     public function update(int $id)
     {
+        $image = $this->imageFile();
+        $this->logInvalidUpload($image, 'image');
+
         $rules = [
             'seller_id' => 'required|is_natural_no_zero',
             'unit_price' => 'required|decimal|greater_than[0]',
             'acquired_at' => 'required|valid_date[Y-m-d]',
             'next_payment_date' => 'permit_empty|valid_date[Y-m-d]',
-            'image' => 'if_exist|max_size[image,5120]|is_image[image]',
+            'image_camera' => 'if_exist|max_size[image_camera,5120]|is_image[image_camera]',
+            'image_gallery' => 'if_exist|max_size[image_gallery,5120]|is_image[image_gallery]',
         ];
         if (! $this->validate($rules)) {
             return redirect()->back()->withInput()->with('errors', $this->validator->getErrors());
@@ -220,7 +236,7 @@ final class GarageController extends BaseController
                 $this->tenant(),
                 $id,
                 $this->request->getPost(),
-                $this->request->getFile('image'),
+                $image,
             );
         } catch (\InvalidArgumentException $exception) {
             return redirect()->back()->withInput()->with('errors', ['garage' => $exception->getMessage()]);
@@ -363,30 +379,25 @@ final class GarageController extends BaseController
         return $summary;
     }
 
-    private function saveProductImage(int $tenantId, int $productId): void
+    private function saveProductImage(int $tenantId, int $productId, ?UploadedFile $file): void
     {
-        $file = $this->request->getFile('image');
-        if (! $file || ! $file->isValid() || $file->hasMoved()) {
+        if ($file === null || $file->getError() === UPLOAD_ERR_NO_FILE) {
             return;
         }
 
-        $directory = WRITEPATH . 'uploads/products/' . $tenantId;
-        if (! is_dir($directory)) {
-            mkdir($directory, 0700, true);
+        (new CatalogService(db_connect()))->storeImage($tenantId, $productId, $file);
+    }
+
+    private function imageFile(): ?UploadedFile
+    {
+        foreach (['image_camera', 'image_gallery', 'image'] as $field) {
+            $file = $this->request->getFile($field);
+            if ($file !== null && $file->getError() !== UPLOAD_ERR_NO_FILE) {
+                return $file;
+            }
         }
-        $filename = $file->getRandomName();
-        $mimeType = $file->getMimeType();
-        $size = $file->getSize();
-        $file->move($directory, $filename);
-        (new ProductImageModel())->insert([
-            'tenant_id' => $tenantId,
-            'product_id' => $productId,
-            'path' => 'products/' . $tenantId . '/' . $filename,
-            'mime_type' => $mimeType,
-            'size_bytes' => $size,
-            'sort_order' => 0,
-            'is_primary' => 1,
-        ]);
+
+        return null;
     }
 
     private function money(mixed $value): float

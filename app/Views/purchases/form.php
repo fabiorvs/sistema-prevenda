@@ -78,10 +78,19 @@ $submitLabel = $isEditing ? 'Salvar alterações' : 'Salvar compra e adicionar �
                     <input class="form-control" id="new_product_scale" name="new_product_scale" value="<?= esc(old('new_product_scale')) ?>" placeholder="1:64">
                 </div>
                 <div class="col-md-3">
-                    <label class="form-label" for="image"><?= $isEditing ? 'Nova foto principal' : 'Foto' ?></label>
-                    <input class="form-control" id="image" type="file" name="image" accept="image/jpeg,image/png,image/webp">
-                    <p class="form-text mb-0">
-                        No celular, escolha câmera ou galeria. JPEG, PNG ou WebP, até 5 MB.
+                    <span class="form-label d-block"><?= $isEditing ? 'Nova foto principal' : 'Foto' ?></span>
+                    <div class="d-flex flex-wrap gap-2">
+                        <label class="btn btn-outline-primary btn-sm" for="image_camera">
+                            <i class="bi bi-camera"></i> Tirar foto
+                        </label>
+                        <input class="visually-hidden" id="image_camera" type="file" name="image_camera" accept="image/*" capture="environment">
+                        <label class="btn btn-outline-secondary btn-sm" for="image_gallery">
+                            <i class="bi bi-images"></i> Escolher da galeria
+                        </label>
+                        <input class="visually-hidden" id="image_gallery" type="file" name="image_gallery" accept="image/*">
+                    </div>
+                    <p class="form-text mb-0" id="image-selection">
+                        JPEG, PNG ou WebP, até 5 MB.
                         <?php if ($isEditing): ?>A foto substitui a principal do modelo no catálogo.<?php endif ?>
                     </p>
                 </div>
@@ -112,6 +121,8 @@ $submitLabel = $isEditing ? 'Salvar alterações' : 'Salvar compra e adicionar �
     document.addEventListener('DOMContentLoaded', () => {
         const select = document.getElementById('new_product_brand');
         const custom = document.getElementById('custom_product_brand');
+        const imageSelection = document.getElementById('image-selection');
+        const imageInputs = document.querySelectorAll('#image_camera, #image_gallery');
         const updateCustomBrandVisibility = () => {
             custom.hidden = select.value !== '__new__';
 
@@ -121,6 +132,13 @@ $submitLabel = $isEditing ? 'Salvar alterações' : 'Salvar compra e adicionar �
         };
 
         select.addEventListener('change', updateCustomBrandVisibility);
+        imageInputs.forEach((input) => {
+            input.addEventListener('change', () => {
+                if (input.files.length > 0) {
+                    imageSelection.textContent = `Foto selecionada: ${input.files[0].name}`;
+                }
+            });
+        });
         updateCustomBrandVisibility();
     });
 </script>

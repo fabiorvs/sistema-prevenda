@@ -43,9 +43,18 @@
                     <input class="form-control" id="next_payment_date" name="next_payment_date" type="date" value="<?= esc(old('next_payment_date', $item['next_payment_date'] ?? '')) ?>">
                 </div>
                 <div class="col-md-4">
-                    <label class="form-label" for="image">Nova foto principal</label>
-                    <input class="form-control" id="image" type="file" name="image" accept="image/jpeg,image/png,image/webp">
-                    <p class="form-text mb-0">No celular, escolha câmera ou galeria. JPEG, PNG ou WebP, até 5 MB.</p>
+                    <span class="form-label d-block">Nova foto principal</span>
+                    <div class="d-flex flex-wrap gap-2">
+                        <label class="btn btn-outline-primary btn-sm" for="image_camera">
+                            <i class="bi bi-camera"></i> Tirar foto
+                        </label>
+                        <input class="visually-hidden" id="image_camera" type="file" name="image_camera" accept="image/*" capture="environment">
+                        <label class="btn btn-outline-secondary btn-sm" for="image_gallery">
+                            <i class="bi bi-images"></i> Escolher da galeria
+                        </label>
+                        <input class="visually-hidden" id="image_gallery" type="file" name="image_gallery" accept="image/*">
+                    </div>
+                    <p class="form-text mb-0" id="image-selection">JPEG, PNG ou WebP, até 5 MB.</p>
                 </div>
                 <div class="col-md-4">
                     <?php if ($item['image_id']): ?>
@@ -64,4 +73,18 @@
         </div>
     </form>
 </main>
+<script>
+    document.addEventListener('DOMContentLoaded', () => {
+        const imageSelection = document.getElementById('image-selection');
+        const imageInputs = document.querySelectorAll('#image_camera, #image_gallery');
+
+        imageInputs.forEach((input) => {
+            input.addEventListener('change', () => {
+                if (input.files.length > 0) {
+                    imageSelection.textContent = `Foto selecionada: ${input.files[0].name}`;
+                }
+            });
+        });
+    });
+</script>
 <?= $this->include('partials/footer') ?>

@@ -4,6 +4,7 @@ namespace App\Controllers;
 
 use CodeIgniter\Controller;
 use CodeIgniter\HTTP\CLIRequest;
+use CodeIgniter\HTTP\Files\UploadedFile;
 use CodeIgniter\HTTP\IncomingRequest;
 use CodeIgniter\HTTP\RequestInterface;
 use CodeIgniter\HTTP\ResponseInterface;
@@ -45,5 +46,26 @@ abstract class BaseController extends Controller
 
         // Preload any models, libraries, etc, here.
         // $this->session = service('session');
+    }
+
+    protected function logInvalidUpload(?UploadedFile $file, string $field): void
+    {
+        if ($file === null || $file->isValid() || $file->getError() === UPLOAD_ERR_NO_FILE) {
+            return;
+        }
+
+        $this->logger->error(
+            'Upload de arquivo inválido. campo={field}; php_error={phpError}; descricao={description}; tamanho_recebido={sizeBytes}; content_length={contentLength}; upload_max_filesize={uploadMaxFilesize}; post_max_size={postMaxSize}; sapi={sapi}',
+            [
+                'field' => $field,
+                'phpError' => $file->getError(),
+                'description' => $file->getErrorString(),
+                'sizeBytes' => $file->getSize(),
+                'contentLength' => $this->request->getHeaderLine('Content-Length'),
+                'uploadMaxFilesize' => ini_get('upload_max_filesize'),
+                'postMaxSize' => ini_get('post_max_size'),
+                'sapi' => PHP_SAPI,
+            ],
+        );
     }
 }

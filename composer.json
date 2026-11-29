@@ -49,6 +49,7 @@
         "test:unit": "phpunit --no-coverage tests/unit",
         "test:integration": "phpunit --no-coverage tests/integration",
         "test:coverage": "phpunit",
-        "serve": "PHP_CLI_SERVER_WORKERS=4 php spark serve --host 127.0.0.1 --port 8080"
+        "serve": "PHP_CLI_SERVER_WORKERS=4 php spark serve --php=./scripts/php-upload-dev --host 127.0.0.1 --port 8080",
+        "serve2": "PHP_CLI_SERVER_WORKERS=4 php spark serve --php=./scripts/php-upload-dev --host 192.168.15.167 --port 8080"
     }
 }
