@@ -44,8 +44,8 @@
                 </div>
                 <div class="col-md-4">
                     <label class="form-label" for="image">Nova foto principal</label>
-                    <input class="form-control" id="image" type="file" name="image" accept="image/jpeg,image/png,image/webp" capture="environment">
-                    <p class="form-text mb-0">No celular, abre a câmera traseira. JPEG, PNG ou WebP, até 5 MB.</p>
+                    <input class="form-control" id="image" type="file" name="image" accept="image/jpeg,image/png,image/webp">
+                    <p class="form-text mb-0">No celular, escolha câmera ou galeria. JPEG, PNG ou WebP, até 5 MB.</p>
                 </div>
                 <div class="col-md-4">
                     <?php if ($item['image_id']): ?>

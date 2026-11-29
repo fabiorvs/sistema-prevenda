@@ -17,7 +17,7 @@ final class CatalogImageStorageIntegrationTest extends CIUnitTestCase
 
     protected $namespace = null;
 
-    public function testStoreImageReadsMetadataBeforeMovingTemporaryUpload(): void
+    public function testStoreImageReadsMetadataAfterMovingTemporaryUpload(): void
     {
         $tenantId = $this->createTenant('Tenant imagens');
         $productId = $this->createProduct($tenantId);

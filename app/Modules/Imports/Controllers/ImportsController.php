@@ -23,7 +23,7 @@ final class ImportsController extends BaseController
 
     public function store()
     {
-        $rules = ['supplier_name' => 'required|max_length[160]', 'purchased_at' => 'required|valid_date[Y-m-d]', 'item_amount' => 'required|decimal|greater_than[0]', 'exchange_rate' => 'required|decimal|greater_than[0]', 'image' => 'if_exist|max_size[image,5120]|is_image[image]|mime_in[image,image/jpeg,image/png,image/webp]'];
+        $rules = ['supplier_name' => 'required|max_length[160]', 'purchased_at' => 'required|valid_date[Y-m-d]', 'item_amount' => 'required|decimal|greater_than[0]', 'exchange_rate' => 'required|decimal|greater_than[0]', 'image' => 'if_exist|max_size[image,5120]|is_image[image]'];
         if (! $this->validate($rules)) {
             return redirect()->back()->withInput()->with('errors', $this->validator->getErrors());
         }

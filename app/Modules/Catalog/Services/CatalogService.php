@@ -139,39 +139,47 @@ final class CatalogService
             if ($file->getError() === UPLOAD_ERR_NO_FILE) {
                 continue;
             }
-            if (! $file->isValid() || $file->getSize() > 5 * 1024 * 1024 || ! in_array($file->getMimeType(), ['image/jpeg', 'image/png', 'image/webp'], true)) {
+            if (! $file->isValid() || $file->getSize() > 5 * 1024 * 1024) {
                 return 'Cada foto da galeria deve ser JPEG, PNG ou WebP válida, com no máximo 5 MB.';
             }
         }
+
         return null;
     }
 
     public function storeImage(int $tenantId, int $productId, UploadedFile $file, bool $primary = true): int
     {
-        if (! $file->isValid() || $file->hasMoved() || ! is_file($file->getTempName())) {
-            throw new \InvalidArgumentException('A imagem selecionada não está mais disponível. Envie o arquivo novamente.');
-        }
-
-        try {
-            $mimeType = $file->getMimeType();
-            $sizeBytes = $file->getSize();
-        } catch (\Throwable) {
-            throw new \InvalidArgumentException('Não foi possível ler a imagem selecionada. Envie o arquivo novamente.');
-        }
-
-        if (! in_array($mimeType, ['image/jpeg', 'image/png', 'image/webp'], true) || $sizeBytes === false || $sizeBytes > 5 * 1024 * 1024) {
-            throw new \InvalidArgumentException('A imagem deve ser JPEG, PNG ou WebP válida, com no máximo 5 MB.');
+        if (! $file->isValid() || $file->hasMoved()) {
+            throw new \InvalidArgumentException('Não foi possível receber a imagem selecionada. Envie o arquivo novamente.');
         }
 
         $directory = WRITEPATH . 'uploads/products/' . $tenantId;
-        if (! is_dir($directory)) {
-            mkdir($directory, 0700, true);
+        if (! is_dir($directory) && ! mkdir($directory, 0700, true) && ! is_dir($directory)) {
+            throw new \RuntimeException('Não foi possível preparar o armazenamento da imagem.');
         }
+
         $filename = $file->getRandomName();
-        $file->move($directory, $filename);
-        $filename = $file->getName();
-        $max = (new ProductImageModel())->selectMax('sort_order')->where(['tenant_id' => $tenantId, 'product_id' => $productId])->first();
         $imagePath = 'products/' . $tenantId . '/' . $filename;
+        $storedPath = WRITEPATH . 'uploads/' . $imagePath;
+
+        try {
+            $file->move($directory, $filename);
+            [$mimeType, $sizeBytes] = $this->storedImageMetadata($storedPath);
+        } catch (\Throwable) {
+            if (is_file($storedPath)) {
+                unlink($storedPath);
+            }
+
+            throw new \InvalidArgumentException('Não foi possível processar a imagem selecionada. Envie o arquivo novamente.');
+        }
+
+        if (! in_array($mimeType, ['image/jpeg', 'image/png', 'image/webp'], true) || $sizeBytes > 5 * 1024 * 1024) {
+            unlink($storedPath);
+
+            throw new \InvalidArgumentException('A imagem deve ser JPEG, PNG ou WebP válida, com no máximo 5 MB.');
+        }
+
+        $max = (new ProductImageModel())->selectMax('sort_order')->where(['tenant_id' => $tenantId, 'product_id' => $productId])->first();
         $imageId = (new ProductImageModel())->insert([
             'tenant_id' => $tenantId,
             'product_id' => $productId,
@@ -183,7 +191,6 @@ final class CatalogService
         ]);
 
         if ($imageId === false) {
-            $storedPath = WRITEPATH . 'uploads/' . $imagePath;
             if (is_file($storedPath)) {
                 unlink($storedPath);
             }
@@ -192,6 +199,28 @@ final class CatalogService
         }
 
         return (int) $imageId;
+    }
+
+    /** @return array{string, int} */
+    private function storedImageMetadata(string $path): array
+    {
+        $sizeBytes = filesize($path);
+        $fileInfo = finfo_open(FILEINFO_MIME_TYPE);
+        if ($sizeBytes === false || $fileInfo === false) {
+            throw new \RuntimeException('Não foi possível ler a imagem armazenada.');
+        }
+
+        try {
+            $mimeType = finfo_file($fileInfo, $path);
+        } finally {
+            finfo_close($fileInfo);
+        }
+
+        if (! is_string($mimeType)) {
+            throw new \RuntimeException('Não foi possível identificar a imagem armazenada.');
+        }
+
+        return [$mimeType, $sizeBytes];
     }
 
     public function replacePrimaryImage(int $tenantId, int $productId, UploadedFile $file): void

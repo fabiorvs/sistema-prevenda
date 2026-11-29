@@ -65,7 +65,7 @@ final class ProductsController extends BaseController
 
     private function save(?int $id = null)
     {
-        $rules = ['brand' => 'required|max_length[100]', 'name' => 'required|max_length[160]', 'image' => 'if_exist|max_size[image,5120]|is_image[image]|mime_in[image,image/jpeg,image/png,image/webp]'];
+        $rules = ['brand' => 'required|max_length[100]', 'name' => 'required|max_length[160]', 'image' => 'if_exist|max_size[image,5120]|is_image[image]'];
         if (! $this->validate($rules)) {
             return redirect()->back()->withInput()->with('errors', $this->validator->getErrors());
         }
@@ -75,7 +75,17 @@ final class ProductsController extends BaseController
             return redirect()->back()->withInput()->with('errors', ['gallery' => $error]);
         }
 
-        $this->service()->save($this->tenant(), $this->request->getPost(['brand', 'name', 'manufacturer_code', 'scale', 'series', 'notes']), $id, $this->request->getFile('image'), $gallery);
+        try {
+            $this->service()->save(
+                $this->tenant(),
+                $this->request->getPost(['brand', 'name', 'manufacturer_code', 'scale', 'series', 'notes']),
+                $id,
+                $this->request->getFile('image'),
+                $gallery,
+            );
+        } catch (\InvalidArgumentException $exception) {
+            return redirect()->back()->withInput()->with('errors', ['image' => $exception->getMessage()]);
+        }
 
         return redirect()->to('/carrinhos')->with('message', $id === null ? 'Carrinho cadastrado.' : 'Carrinho atualizado.');
     }

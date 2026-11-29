@@ -80,7 +80,7 @@ final class PurchasesController extends BaseController
             'purchased_at' => 'required|valid_date[Y-m-d]',
             'quantity' => 'required|is_natural_no_zero',
             'unit_price' => 'required|decimal|greater_than[0]',
-            'image' => 'if_exist|max_size[image,5120]|is_image[image]|mime_in[image,image/jpeg,image/png,image/webp]',
+            'image' => 'if_exist|max_size[image,5120]|is_image[image]',
         ];
     }
 }

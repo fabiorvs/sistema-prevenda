@@ -82,7 +82,7 @@ final class GarageController extends BaseController
             'next_payment_date' => 'permit_empty|valid_date[Y-m-d]',
             'initial_payment' => 'permit_empty|decimal|greater_than_equal_to[0]',
             'payment_method' => 'permit_empty|in_list[pix,transferencia,cartao,dinheiro,outro]',
-            'image' => 'if_exist|max_size[image,5120]|is_image[image]|mime_in[image,image/jpeg,image/png,image/webp]',
+            'image' => 'if_exist|max_size[image,5120]|is_image[image]',
         ];
         if (! $this->validate($rules)) {
             return redirect()->back()->withInput()->with('errors', $this->validator->getErrors());
@@ -209,7 +209,7 @@ final class GarageController extends BaseController
             'unit_price' => 'required|decimal|greater_than[0]',
             'acquired_at' => 'required|valid_date[Y-m-d]',
             'next_payment_date' => 'permit_empty|valid_date[Y-m-d]',
-            'image' => 'if_exist|max_size[image,5120]|is_image[image]|mime_in[image,image/jpeg,image/png,image/webp]',
+            'image' => 'if_exist|max_size[image,5120]|is_image[image]',
         ];
         if (! $this->validate($rules)) {
             return redirect()->back()->withInput()->with('errors', $this->validator->getErrors());

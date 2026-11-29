@@ -79,9 +79,9 @@ $submitLabel = $isEditing ? 'Salvar alterações' : 'Salvar compra e adicionar �
                 </div>
                 <div class="col-md-3">
                     <label class="form-label" for="image"><?= $isEditing ? 'Nova foto principal' : 'Foto' ?></label>
-                    <input class="form-control" id="image" type="file" name="image" accept="image/jpeg,image/png,image/webp" capture="environment">
+                    <input class="form-control" id="image" type="file" name="image" accept="image/jpeg,image/png,image/webp">
                     <p class="form-text mb-0">
-                        No celular, abre a câmera traseira. JPEG, PNG ou WebP, até 5 MB.
+                        No celular, escolha câmera ou galeria. JPEG, PNG ou WebP, até 5 MB.
                         <?php if ($isEditing): ?>A foto substitui a principal do modelo no catálogo.<?php endif ?>
                     </p>
                 </div>
