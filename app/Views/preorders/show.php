@@ -256,6 +256,7 @@ $canRegisterPayment = $preorder['status'] !== 'canceled'
                             <th>Valor</th>
                             <th>Forma de pagamento</th>
                             <th>Comprovante</th>
+                            <th class="text-end">Ações</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -266,6 +267,7 @@ $canRegisterPayment = $preorder['status'] !== 'canceled'
                                 <td>R$ <?= number_format((float) $preorder['down_payment_amount'], 2, ',', '.') ?></td>
                                 <td><?= esc($methodLabels[$preorder['down_payment_method']] ?? 'Não informada') ?></td>
                                 <td><span class="text-secondary">—</span></td>
+                                <td class="text-end"><span class="text-secondary">—</span></td>
                             </tr>
                         <?php endif ?>
                         <?php foreach ($payments as $payment): ?>
@@ -290,11 +292,21 @@ $canRegisterPayment = $preorder['status'] !== 'canceled'
                                         <span class="text-secondary">—</span>
                                     <?php endif ?>
                                 </td>
+                                <td class="text-end">
+                                    <?php if ($payment['type'] === 'payment'): ?>
+                                        <a class="btn btn-sm btn-outline-primary"
+                                            href="/pre-vendas/<?= $preorder['id'] ?>/pagamentos/<?= $payment['id'] ?>/editar">
+                                            Ajustar valor
+                                        </a>
+                                    <?php else: ?>
+                                        <span class="text-secondary">—</span>
+                                    <?php endif ?>
+                                </td>
                             </tr>
                         <?php endforeach ?>
                         <?php if ((float) $preorder['down_payment_amount'] <= 0 && $payments === []): ?>
                             <tr>
-                                <td colspan="5" class="text-center text-secondary py-4">
+                                <td colspan="6" class="text-center text-secondary py-4">
                                     Nenhum pagamento registrado.
                                 </td>
                             </tr>

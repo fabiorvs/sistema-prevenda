@@ -50,6 +50,23 @@ class Services extends BaseService
         );
     }
 
+    public static function paymentAdjustmentService(bool $getShared = true): \App\Modules\Finance\Services\PaymentAdjustmentService
+    {
+        if ($getShared) {
+            return static::getSharedInstance('paymentAdjustmentService');
+        }
+
+        $connection = db_connect();
+
+        return new \App\Modules\Finance\Services\PaymentAdjustmentService(
+            $connection,
+            new \App\Modules\Finance\Repositories\PaymentAdjustmentRepository($connection),
+            new \App\Modules\Finance\Services\PaymentAmount(),
+            new \App\Modules\Finance\Services\PaymentBalanceCalculator(),
+            new \App\Modules\Finance\Services\PaymentAdjustmentLimitCalculator(),
+        );
+    }
+
     public static function preorderService(bool $getShared = true): \App\Modules\Preorders\Services\PreorderService
     {
         if ($getShared) {

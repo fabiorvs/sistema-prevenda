@@ -3,8 +3,10 @@
 namespace App\Modules\Finance\Controllers;
 
 use App\Controllers\BaseController;
+use App\Modules\Finance\Services\PaymentAdjustmentService;
 use App\Modules\Tenancy\Services\ActiveTenantResolver;
 use CodeIgniter\Exceptions\PageNotFoundException;
+use DomainException;
 
 class PaymentsController extends BaseController
 {
@@ -150,6 +152,47 @@ class PaymentsController extends BaseController
         return redirect()->to('/financeiro/pagamentos')->with('message', 'Pagamento estornado.');
     }
 
+    public function edit(int $preorderId, int $paymentId)
+    {
+        try {
+            $data = $this->paymentAdjustments()->formData($this->tenant(), $preorderId, $paymentId);
+        } catch (DomainException $exception) {
+            return redirect()->to('/pre-vendas/' . $preorderId)->with('errors', ['payment' => $exception->getMessage()]);
+        }
+
+        return view('finance/payment_edit_form', $data + [
+            'preorderId' => $preorderId,
+        ]);
+    }
+
+    public function update(int $preorderId, int $paymentId)
+    {
+        $rules = [
+            'amount' => 'required|decimal|greater_than[0]',
+            'reason' => 'permit_empty|max_length[500]',
+        ];
+        if (! $this->validate($rules)) {
+            return redirect()->back()->withInput()->with('errors', $this->validator->getErrors());
+        }
+
+        try {
+            $amount = $this->request->getPost('amount');
+            $reason = $this->request->getPost('reason');
+            $this->paymentAdjustments()->adjust(
+                $this->tenant(),
+                $preorderId,
+                $paymentId,
+                (int) auth()->user()->id,
+                is_string($amount) ? $amount : '',
+                is_string($reason) ? $reason : null,
+            );
+        } catch (DomainException $exception) {
+            return redirect()->back()->withInput()->with('errors', ['payment' => $exception->getMessage()]);
+        }
+
+        return redirect()->to('/pre-vendas/' . $preorderId)->with('message', 'Pagamento ajustado e saldo recalculado.');
+    }
+
     private function entry(int $id): array
     {
         $entry = db_connect()->table('financial_entries')->where(['id' => $id, 'tenant_id' => $this->tenant()])->get()->getRowArray();
@@ -162,5 +205,10 @@ class PaymentsController extends BaseController
     private function money($value): float
     {
         return round(max(0, (float) str_replace(',', '.', (string) $value)), 2);
+    }
+
+    private function paymentAdjustments(): PaymentAdjustmentService
+    {
+        return service('paymentAdjustmentService');
     }
 }

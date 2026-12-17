@@ -48,6 +48,8 @@ $routes->group('', ['filter' => ['session', 'tenant']], static function ($routes
     $routes->get('financeiro/contas/(:num)/pagamento', '\\App\\Modules\\Finance\\Controllers\\PaymentsController::create/$1');
     $routes->post('financeiro/contas/(:num)/pagamento', '\\App\\Modules\\Finance\\Controllers\\PaymentsController::store/$1');
     $routes->post('financeiro/pagamentos/(:num)/estorno', '\\App\\Modules\\Finance\\Controllers\\PaymentsController::refund/$1');
+    $routes->get('pre-vendas/(:num)/pagamentos/(:num)/editar', '\\App\\Modules\\Finance\\Controllers\\PaymentsController::edit/$1/$2');
+    $routes->post('pre-vendas/(:num)/pagamentos/(:num)/editar', '\\App\\Modules\\Finance\\Controllers\\PaymentsController::update/$1/$2');
     $routes->get('garagem', '\\App\\Modules\\Garage\\Controllers\\GarageController::index');
     $routes->get('garagem/nova', '\\App\\Modules\\Garage\\Controllers\\GarageController::create');
     $routes->get('garagem/(:num)/editar', '\\App\\Modules\\Garage\\Controllers\\GarageController::edit/$1');
