@@ -67,6 +67,23 @@ class Services extends BaseService
         );
     }
 
+    public static function preorderDownPaymentAdjustmentService(bool $getShared = true): \App\Modules\Finance\Services\PreorderDownPaymentAdjustmentService
+    {
+        if ($getShared) {
+            return static::getSharedInstance('preorderDownPaymentAdjustmentService');
+        }
+
+        $connection = db_connect();
+
+        return new \App\Modules\Finance\Services\PreorderDownPaymentAdjustmentService(
+            $connection,
+            new \App\Modules\Finance\Repositories\PreorderDownPaymentAdjustmentRepository($connection),
+            new \App\Modules\Finance\Services\PaymentAmount(),
+            new \App\Modules\Finance\Services\PaymentBalanceCalculator(),
+            new \App\Modules\Finance\Services\PreorderDownPaymentLimitCalculator(),
+        );
+    }
+
     public static function preorderService(bool $getShared = true): \App\Modules\Preorders\Services\PreorderService
     {
         if ($getShared) {

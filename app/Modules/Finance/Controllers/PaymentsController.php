@@ -4,6 +4,7 @@ namespace App\Modules\Finance\Controllers;
 
 use App\Controllers\BaseController;
 use App\Modules\Finance\Services\PaymentAdjustmentService;
+use App\Modules\Finance\Services\PreorderDownPaymentAdjustmentService;
 use App\Modules\Tenancy\Services\ActiveTenantResolver;
 use CodeIgniter\Exceptions\PageNotFoundException;
 use DomainException;
@@ -193,6 +194,44 @@ class PaymentsController extends BaseController
         return redirect()->to('/pre-vendas/' . $preorderId)->with('message', 'Pagamento ajustado e saldo recalculado.');
     }
 
+    public function editDownPayment(int $preorderId)
+    {
+        try {
+            $data = $this->downPaymentAdjustments()->formData($this->tenant(), $preorderId);
+        } catch (DomainException $exception) {
+            return redirect()->to('/pre-vendas/' . $preorderId)->with('errors', ['down_payment' => $exception->getMessage()]);
+        }
+
+        return view('finance/down_payment_edit_form', $data);
+    }
+
+    public function updateDownPayment(int $preorderId)
+    {
+        $rules = [
+            'amount' => 'required|decimal|greater_than_equal_to[0]',
+            'reason' => 'permit_empty|max_length[500]',
+        ];
+        if (! $this->validate($rules)) {
+            return redirect()->back()->withInput()->with('errors', $this->validator->getErrors());
+        }
+
+        try {
+            $amount = $this->request->getPost('amount');
+            $reason = $this->request->getPost('reason');
+            $this->downPaymentAdjustments()->adjust(
+                $this->tenant(),
+                $preorderId,
+                (int) auth()->user()->id,
+                is_string($amount) ? $amount : '',
+                is_string($reason) ? $reason : null,
+            );
+        } catch (DomainException $exception) {
+            return redirect()->back()->withInput()->with('errors', ['down_payment' => $exception->getMessage()]);
+        }
+
+        return redirect()->to('/pre-vendas/' . $preorderId)->with('message', 'Entrada ajustada e saldo recalculado.');
+    }
+
     private function entry(int $id): array
     {
         $entry = db_connect()->table('financial_entries')->where(['id' => $id, 'tenant_id' => $this->tenant()])->get()->getRowArray();
@@ -210,5 +249,10 @@ class PaymentsController extends BaseController
     private function paymentAdjustments(): PaymentAdjustmentService
     {
         return service('paymentAdjustmentService');
+    }
+
+    private function downPaymentAdjustments(): PreorderDownPaymentAdjustmentService
+    {
+        return service('preorderDownPaymentAdjustmentService');
     }
 }

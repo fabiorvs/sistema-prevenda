@@ -267,7 +267,12 @@ $canRegisterPayment = $preorder['status'] !== 'canceled'
                                 <td>R$ <?= number_format((float) $preorder['down_payment_amount'], 2, ',', '.') ?></td>
                                 <td><?= esc($methodLabels[$preorder['down_payment_method']] ?? 'Não informada') ?></td>
                                 <td><span class="text-secondary">—</span></td>
-                                <td class="text-end"><span class="text-secondary">—</span></td>
+                                <td class="text-end">
+                                    <a class="btn btn-sm btn-outline-primary"
+                                        href="/pre-vendas/<?= $preorder['id'] ?>/sinal/editar">
+                                        Ajustar sinal
+                                    </a>
+                                </td>
                             </tr>
                         <?php endif ?>
                         <?php foreach ($payments as $payment): ?>
