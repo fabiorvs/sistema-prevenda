@@ -97,11 +97,11 @@ $lastPage = min($pagination['pages'], $pagination['page'] + 2);
             </form>
         </div>
         <div class="card-body">
-            <div class="row g-3 mb-3">
-                <div class="col-sm-6 col-xl-3"><div class="finance-investment-stat"><span><i class="bi bi-calendar-range"></i> No período</span><strong>R$ <?= number_format($investment['total'], 2, ',', '.') ?></strong><small><?= date('d/m/Y', strtotime($investment['from'])) ?> a <?= date('d/m/Y', strtotime($investment['to'])) ?></small></div></div>
-                <div class="col-sm-6 col-xl-3"><div class="finance-investment-stat"><span><i class="bi bi-piggy-bank"></i> Investido no geral</span><strong>R$ <?= number_format($investment['historical_total'], 2, ',', '.') ?></strong><small>Desde o primeiro lançamento</small></div></div>
+            <div class="finance-investment-stats mb-3">
+                <div><div class="finance-investment-stat"><span><i class="bi bi-calendar-range"></i> No período</span><strong>R$ <?= number_format($investment['total'], 2, ',', '.') ?></strong><small><?= date('d/m/Y', strtotime($investment['from'])) ?> a <?= date('d/m/Y', strtotime($investment['to'])) ?></small></div></div>
+                <div><div class="finance-investment-stat"><span><i class="bi bi-piggy-bank"></i> Investido no geral</span><strong>R$ <?= number_format($investment['historical_total'], 2, ',', '.') ?></strong><small>Desde o primeiro lançamento</small></div></div>
                 <?php foreach (['Pré-vendas' => 'Pré-vendas', 'Garagem' => 'Garagem', 'Compras presenciais' => 'Compras diretas'] as $source => $label): ?>
-                    <div class="col-sm-6 col-xl-3"><div class="finance-investment-stat"><span><?= esc($label) ?></span><strong>R$ <?= number_format($investment['by_source'][$source], 2, ',', '.') ?></strong><small>No período selecionado</small></div></div>
+                    <div><div class="finance-investment-stat"><span><?= esc($label) ?></span><strong>R$ <?= number_format($investment['by_source'][$source], 2, ',', '.') ?></strong><small>No período selecionado</small></div></div>
                 <?php endforeach ?>
             </div>
             <div class="row g-3 align-items-stretch">

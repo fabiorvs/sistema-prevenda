@@ -717,6 +717,12 @@ body {
     padding: 20px;
 }
 
+.finance-investment-stats {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 1rem;
+}
+
 .finance-investment-stat {
     height: 100%;
     padding: 14px;
@@ -1557,6 +1563,10 @@ body {
 }
 
 @media (max-width: 991.98px) {
+    .finance-investment-stats {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
     .dc-sidebar {
         position: static;
         width: auto;
@@ -1609,6 +1619,10 @@ body {
 }
 
 @media (max-width: 575.98px) {
+    .finance-investment-stats {
+        grid-template-columns: 1fr;
+    }
+
     .dc-page-heading {
         flex-direction: column;
         align-items: stretch;
